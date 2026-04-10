@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>灵魂画像 | Soul Portrait</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{cosmic:{50:'#faf5ff',100:'#f3e8ff',200:'#e9d5ff',300:'#d8b4fe',400:'#c084fc',500:'#a855f7',600:'#9333ea',700:'#7e22ce',800:'#6b21a8',900:'#581c87',950:'#3b0764'},gold:{300:'#fcd34d',400:'#fbbf24',500:'#f59e0b',600:'#d97706'}}},fontFamily:{sans:['Inter','system-ui','sans-serif'],serif:['Noto Serif SC','serif']}}}}</script>
+  <style>
+    *{box-sizing:border-box}
+    body{background:linear-gradient(135deg,#0f0a1e 0%,#1a0f2e 50%,#0d0619 100%);min-height:100vh}
+    .glass-card{background:rgba(255,255,255,0.03);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.08)}
+    .glow-purple{box-shadow:0 0 60px rgba(147,51,234,0.3)}
+    .glow-gold{box-shadow:0 0 40px rgba(251,191,36,0.25)}
+    .star-field{position:fixed;inset:0;background-image:radial-gradient(2px 2px at 20px 30px,rgba(255,255,255,0.8),transparent),radial-gradient(2px 2px at 300px 150px,rgba(251,191,36,0.6),transparent),radial-gradient(1px 1px at 90px 40px,rgba(255,255,255,0.5),transparent),radial-gradient(2px 2px at 160px 120px,rgba(147,51,234,0.8),transparent);background-size:350px 200px;animation:twinkle 12s ease-in-out infinite;pointer-events:none}
+    @keyframes twinkle{0%,100%{opacity:.6}50%{opacity:1}}
+    .float-animation{animation:float 6s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    .screen{display:none;opacity:0;transform:translateY(20px);transition:all .5s cubic-bezier(.4,0,.2,1)}
+    .screen.active{display:flex;opacity:1;transform:translateY(0)}
+    .fade-in{animation:fadeIn .6s ease-out forwards}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+    .stagger-1{animation-delay:.1s;opacity:0}.stagger-2{animation-delay:.2s;opacity:0}.stagger-3{animation-delay:.3s;opacity:0}.stagger-4{animation-delay:.4s;opacity:0}
+    .tarot-card{perspective:1000px;cursor:pointer}
+    .tarot-card-inner{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d}
+    .tarot-card.flipped .tarot-card-inner{transform:rotateY(180deg)}
+    .tarot-card-front,.tarot-card-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .tarot-card-front{background:linear-gradient(145deg,#1a0f2e,#2d1b4e);border:2px solid rgba(251,191,36,0.3)}
+    .tarot-card-back{background:linear-gradient(145deg,#2d1b4e,#1a0f2e);border:2px solid rgba(147,51,234,0.5);transform:rotateY(180deg)}
+    .tarot-card:hover:not(.flipped) .tarot-card-front{border-color:rgba(251,191,36,0.6);box-shadow:0 0 40px rgba(251,191,36,0.2)}
+    .tarot-card.selected{transform:scale(1.05);z-index:10}
+    .option-btn{transition:all .2s ease}
+    .option-btn:hover{transform:translateX(8px);background:rgba(147,51,234,0.2);border-color:rgba(147,51,234,0.5)}
+    .option-btn.selected{background:linear-gradient(135deg,#9333ea,#c084fc);border-color:transparent;transform:translateX(8px)}
+    .soul-orb{position:relative;width:200px;height:200px}
+    .soul-orb::before{content:'';position:absolute;inset:-4px;background:conic-gradient(from 0deg,#9333ea,#c084fc,#fbbf24,#c084fc,#9333ea);border-radius:50%;animation:rotate 8s linear infinite}
+    .soul-orb::after{content:'';position:absolute;inset:0;background:linear-gradient(145deg,#1a0f2e,#2d1b4e);border-radius:50%;margin:4px}
+    @keyframes rotate{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+    .particle{position:fixed;width:3px;height:3px;background:rgba(200,132,252,0.6);border-radius:50%;animation:floatUp 12s linear infinite;pointer-events:none}
+    @keyframes floatUp{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:1;transform:translateY(90vh) scale(1)}90%{opacity:1}100%{transform:translateY(-10vh) scale(.5);opacity:0}}
+    .progress-bar-fill{transition:width .4s ease}
+    input[type="date"]{color-scheme:dark}
+    .generated-image{border-radius:1.5rem;border:3px solid rgba(251,191,36,.4);box-shadow:0 0 60px rgba(147,51,234,.3);max-width:100%;aspect-ratio:1;object-fit:cover}
+    .generate-btn{position:relative;overflow:hidden}
+    .generate-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(-100%)}
+    .generate-btn:hover::before{animation:shimmer 1.5s infinite}
+    @keyframes shimmer{100%{transform:translateX(100%)}}
+    .loading-spinner{width:24px;height:24px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body class="font-sans text-white antialiased">
+  <div class="star-field"></div>
+  <div class="particle" style="left:5%;animation-delay:0s"></div>
+  <div class="particle" style="left:15%;animation-delay:2s"></div>
+  <div class="particle" style="left:25%;animation-delay:4s"></div>
+  <div class="particle" style="left:35%;animation-delay:6s"></div>
+  <div class="particle" style="left:45%;animation-delay:8s"></div>
+  <div class="particle" style="left:55%;animation-delay:1s"></div>
+  <div class="particle" style="left:65%;animation-delay:3s"></div>
+  <div class="particle" style="left:75%;animation-delay:5s"></div>
+  <div class="particle" style="left:85%;animation-delay:7s"></div>
+  <div class="particle" style="left:95%;animation-delay:9s"></div>
+
+  <div class="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="screen active flex-col items-center text-center" id="screen-welcome">
+      <div class="float-animation mb-8"><span class="text-6xl">✨</span></div>
+      <h1 class="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-cosmic-300 via-cosmic-400 to-gold-400 bg-clip-text text-transparent">灵魂画像</h1>
+      <p class="text-lg text-cosmic-300/80 mb-2 font-serif">Soul Portrait</p>
+      <div class="w-24 h-0.5 bg-gradient-to-r from-transparent via-cosmic-500 to-transparent my-6"></div>
+      <p class="text-cosmic-200/70 max-w-md mb-10 leading-relaxed">探索你的灵魂深处<br><span class="text-cosmic-300">发现真实的自我</span></p>
+      <button onclick="startJourney()" class="px-8 py-4 bg-gradient-to-r from-cosmic-600 to-cosmic-500 rounded-full font-medium text-white hover:from-cosmic-500 hover:to-cosmic-400 transition-all duration-300 hover:scale-105 glow-purple">开始探索</button>
+    </div>
+
+    <div class="screen flex-col items-center" id="screen-birthday">
+      <p class="text-cosmic-400 text-sm mb-4 tracking-widest">第一步</p>
+      <h2 class="text-3xl font-bold mb-4 text-white">你的生日</h2>
+      <p class="text-cosmic-200/60 mb-8 font-serif">宇宙需要知道你的诞生时刻</p>
+      <input type="date" id="birthday-input" class="px-6 py-4 bg-cosmic-950/50 border border-cosmic-500/30 rounded-xl text-center text-lg text-gold-400 focus:outline-none focus:border-cosmic-400 focus:ring-2 focus:ring-cosmic-500/20 transition-all">
+      <div class="flex gap-4 mt-8">
+        <button onclick="goToScreen('screen-welcome')" class="px-6 py-3 border border-cosmic-500/30 rounded-full text-cosmic-300 hover:bg-cosmic-500/10 transition-all">上一步</button>
+        <button onclick="goToScreen('screen-questions')" id="birthday-next" disabled class="px-6 py-3 bg-gradient-to-r from-cosmic-600 to-cosmic-500 rounded-full font-medium text-white disabled:opacity-40 disabled:cursor-not-allowed hover:from-cosmic-500 hover:to-cosmic-400 transition-all">下一步</button>
+      </div>
+    </div>
+
+    <div class="screen flex-col items-center max-w-2xl w-full" id="screen-questions">
+      <div class="w-full max-w-md mb-8">
+        <div class="flex justify-between text-xs text-cosmic-400 mb-2"><span id="progress-text">问题 1 / 5</span></div>
+        <div class="h-1 bg-cosmic-950/50 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-cosmic-600 to-cosmic-400 progress-bar-fill rounded-full" id="progress-fill" style="width:0%"></div></div>
+      </div>
+      <div class="text-center mb-8">
+        <p class="text-cosmic-400 text-sm mb-3" id="question-number">问题 1</p>
+        <h3 class="text-xl md:text-2xl font-medium text-white leading-relaxed" id="question-text"></h3>
+      </div>
+      <div class="w-full space-y-3" id="options-grid"></div>
+    </div>
+
+    <div class="screen flex-col items-center" id="screen-tarot">
+      <p class="text-cosmic-400 text-sm mb-4 tracking-widest">最后一步</p>
+      <h2 class="text-3xl font-bold mb-4 text-white">抽取塔罗牌</h2>
+      <p class="text-cosmic-200/60 mb-10 font-serif">选择一张与你灵魂共鸣的牌</p>
+      <div class="flex gap-6 md:gap-10 mb-10" id="tarot-grid"></div>
+      <div class="flex gap-4">
+        <button onclick="goToScreen('screen-questions')" class="px-6 py-3 border border-cosmic-500/30 rounded-full text-cosmic-300 hover:bg-cosmic-500/10 transition-all">上一步</button>
+        <button onclick="generateResult()" id="tarot-next" disabled class="px-8 py-3 bg-gradient-to-r from-gold-500 to-gold-400 rounded-full font-medium text-cosmic-950 disabled:opacity-40 disabled:cursor-not-allowed hover:from-gold-400 hover:to-gold-300 transition-all glow-gold">查看灵魂画像</button>
+      </div>
+    </div>
+
+    <div class="screen flex-col items-center max-w-4xl w-full" id="screen-result">
+      <div id="result-container"></div>
+      <div id="generate-section" class="mt-8 hidden">
+        <button onclick="generateSoulImage()" id="generate-btn" class="generate-btn px-8 py-4 bg-gradient-to-r from-cosmic-600 via-purple-500 to-cosmic-600 rounded-full font-medium text-white hover:scale-105 transition-all glow-purple">
+          <span id="generate-btn-text">🎨 生成你的灵魂画像</span>
+        </button>
+      </div>
+      <div id="image-container" class="hidden mt-6 text-center">
+        <img id="soul-image" class="generated-image mx-auto" src="" alt="灵魂画像">
+        <p class="text-cosmic-300/60 text-sm mt-4">这是根据你的灵魂特质生成的专属画像</p>
+      </div>
+      <div class="flex gap-4 mt-10">
+        <button onclick="restartJourney()" class="px-6 py-3 border border-cosmic-500/30 rounded-full text-cosmic-300 hover:bg-cosmic-500/10 transition-all">重新探索</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tarotCards=[
+      {symbol:'☀️',name:'太阳 THE SUN',meaning:'代表活力、成功与喜悦。你是一个充满光明的人，总是能给周围带来正能量。'},
+      {symbol:'🌙',name:'月亮 THE MOON',meaning:'代表直觉、想象与潜意识。你拥有深邃的内心世界，感知力远超常人。'},
+      {symbol:'⭐',name:'星星 THE STAR',meaning:'代表希望、灵感与宁静。你的灵魂带着星光，为黑暗带来希望。'},
+      {symbol:'💫',name:'命运之轮',meaning:'代表转变、运气与循环。你的生命充满了意想不到的奇妙转折。'},
+      {symbol:'🔮',name:'魔术师',meaning:'代表创造力、技能与意志力。你拥有将梦想化为现实的神奇力量。'},
+      {symbol:'⚡',name:'力量',meaning:'代表勇气、耐心与内在力量。你内心的力量足以征服任何困难。'},
+      {symbol:'🌿',name:'恋人',meaning:'代表爱、选择与和谐。你在寻找灵魂的另一半，也在寻找自我的平衡。'},
+      {symbol:'🏆',name:'节制',meaning:'代表平衡、耐心与和谐。你懂得在生活的各个面向中寻找平衡。'},
+      {symbol:'🔥',name:'死神',meaning:'代表结束、转变与重生。你不惧怕改变，每一次结束都是新的开始。'},
+      {symbol:'🌋',name:'恶魔',meaning:'代表束缚、物质与执念。你在对抗内心的阴影，也在学习接纳自我。'},
+      {symbol:'🏠',name:'隐士',meaning:'代表内省、孤独与智慧。你需要独处的时间来寻找内心的答案。'},
+      {symbol:'⚖️',name:'正义',meaning:'代表公正、真相与法律。你追求真理与公平，是正直的守护者。'}
+    ];
+    const questions=[
+      {question:'在人群中，你通常扮演什么角色？',options:[{text:'领导者，指引方向',value:'lead'},{text:'倾听者，默默陪伴',value:'support'},{text:'开心果，活跃气氛',value:'joy'},{text:'观察者，思考分析',value:'observe'}]},
+      {question:'当你独自一人时，你最想做什么？',options:[{text:'阅读与思考',value:'think'},{text:'创作与表达',value:'create'},{text:'休息与放空',value:'rest'},{text:'学习新事物',value:'learn'}]},
+      {question:'你更看重什么？',options:[{text:'内心的平静',value:'peace'},{text:'他人的认可',value:'recognition'},{text:'个人的成长',value:'growth'},{text:'真实的连接',value:'connection'}]},
+      {question:'面对困难时，你通常会？',options:[{text:'迎难而上，直接面对',value:'face'},{text:'暂时回避，等待时机',value:'wait'},{text:'寻求他人的帮助',value:'help'},{text:'用智慧巧妙化解',value:'clever'}]},
+      {question:'什么样的环境让你感到最舒适？',options:[{text:'宁静的自然中',value:'nature'},{text:'热闹的社交场合',value:'social'},{text:'温馨的家庭氛围',value:'home'},{text:'充满艺术感的空间',value:'art'}]}
+    ];
+    const soulTraits={
+      lead:{icon:'👑',name:'领袖型灵魂',desc:'天生具有领导魅力，能够激励他人追随你的愿景'},
+      support:{icon:'🤝',name:'守护型灵魂',desc:'你的存在给人温暖，你的力量在于无声的陪伴与支持'},
+      joy:{icon:'🎭',name:'绽放型灵魂',desc:'你将快乐带给世界，你的笑容是黑暗中的光芒'},
+      observe:{icon:'🔍',name:'智者型灵魂',desc:'你用洞察力看穿表象，思考是你灵魂的食粮'},
+      think:{icon:'🧠',name:'思想型灵魂',desc:'你的内心是一个深邃的宇宙，充满了思考的光芒'},
+      create:{icon:'🎨',name:'创造型灵魂',desc:'你用创造力表达生命，你的灵魂是艺术的载体'},
+      rest:{icon:'🧘',name:'宁静型灵魂',desc:'你懂得停下来的智慧，平静是你最强大的力量'},
+      learn:{icon:'📚',name:'探索型灵魂',desc:'知识是你的宝藏，好奇心让你的灵魂永葆年轻'},
+      peace:{icon:'🕊️',name:'和平型灵魂',desc:'你追求内心的宁静，这份平和也感染着周围的人'},
+      recognition:{icon:'🏅',name:'荣耀型灵魂',desc:'你渴望被看见，这份渴望推动你不断向前'},
+      growth:{icon:'🌱',name:'成长型灵魂',desc:'你相信改变的力量，每一次挫折都是成长的养分'},
+      connection:{icon:'💫',name:'连接型灵魂',desc:'你在关系中寻找意义，灵魂的共鸣是你最深的渴望'},
+      face:{icon:'⚔️',name:'勇士型灵魂',desc:'你的勇气无可挑剔，直面挑战是你的本能'},
+      wait:{icon:'⏳',name:'智慧型灵魂',desc:'你懂得时机的重要性，耐心是你最锋利的武器'},
+      help:{icon:'🌟',name:'指引型灵魂',desc:'你愿意伸出手帮助他人，在给予中找到自己的价值'},
+      clever:{icon:'🦊',name:'灵巧型灵魂',desc:'你用智慧而非蛮力解决问题，灵活是你最大的天赋'},
+      nature:{icon:'🌲',name:'自然型灵魂',desc:'你与大自然有着深刻的连接，简单让你感到富足'},
+      social:{icon:'🎉',name:'活力型灵魂',desc:'你从人际交往中获取能量，热闹是你的充电站'},
+      home:{icon:'🏡',name:'归属型灵魂',desc:'家是你灵魂的港湾，爱是你生命的核心'},
+      art:{icon:'✨',name:'审美型灵魂',desc:'你看到世界的美，也创造美，你的灵魂是美的化身'}
+    };
+    const soulVisual={
+      lead:'a majestic leader figure in golden divine light, radiating confidence and authority, cosmic palace background',
+      support:'a gentle guardian angel with soft purple glow, nurturing protective aura, floating feathers around',
+      joy:'a vibrant dancing figure surrounded by colorful light particles, joyful energy waves, celebration atmosphere',
+      observe:'a wise mystic in meditation pose, surrounded by floating ancient symbols and stars, cosmic knowledge',
+      think:'a cosmic philosopher surrounded by floating celestial books and stars, deep blue intellectual aura',
+      create:'an artistic figure painting with light and color, creative energy splashing everywhere, magical art studio',
+      rest:'a serene enlightened being in peaceful meditation, calm sacred pool, lotus flowers, misty atmosphere',
+      learn:'a curious explorer surrounded by glowing crystals and ancient scrolls, quest for knowledge visualization',
+      peace:'a peaceful soul surrounded by gentle white doves and soft golden light, harmonic serenity',
+      recognition:'an ambitious figure reaching towards a bright celestial crown, golden ambition rays',
+      growth:'a magical transformation scene: a small glowing seed growing into a magnificent cosmic tree',
+      connection:'a mystical figure connecting multiple glowing spiritual orbs, cosmic web of souls visualization',
+      face:'a brave warrior figure with ethereal shield and sword, standing against cosmic challenges, fierce determination',
+      wait:'a patient enlightened being watching the infinite sunrise, sacred hourglass, eternal wisdom in stillness',
+      help:'a selfless guiding light figure helping souls climb towards enlightenment, illuminated staircase',
+      clever:'a clever fox-like mystical being surrounded by puzzles and magical mirrors, quick wit visualization',
+      nature:'a forest spirit merged with ancient trees and flowers, earth-tone harmony, nature elemental magic',
+      social:'a lively figure surrounded by celebration elements, music notes, warm gathering, community energy',
+      home:'a figure in a magical cozy home filled with heart symbols and warm golden light, sacred belonging',
+      art:'a muse goddess surrounded by all forms of art: painting, sculpture, music, beauty manifestation'
+    };
+    const tarotVisual={
+      '太阳 THE SUN':'bright golden sun with radiating rays, joyful children's silhouettes, warm sunlight landscape',
+      '月亮 THE MOON':'mysterious silver moon with twinkling stars, dreamlike purple fog, intuitive moonlit lake',
+      '星星 THE STAR':'glowing purple star constellation, mystical water vessel pouring starlight into sacred pool',
+      '命运之轮':'cosmic fortune wheel with mystical symbols, karmic cycle visualization, purple energy swirls',
+      '魔术师':'powerful magician with raised wand creating magical energy, infinite possibilities visualization',
+      '力量':'gentle giant with majestic lion, inner strength aura, courage flame, compassionate power',
+      '恋人':'two souls embracing under angel wings, sacred love connection, harmonious pink energy',
+      '节制':'celestial angel pouring luminous liquid between two sacred cups, perfect balance visualization',
+      '死神':'phoenix rising triumphantly from flames, purple rebirth energy, transformation symbolism',
+      '恶魔':'golden chains shattering and dissolving, liberation light, shadow integration moment',
+      '隐士':'wise hermit with glowing lantern on mountain top, path of inner light, solitary wisdom',
+      '正义':'powerful throne with balanced scales and sword, truth revealed by divine light, purple justice aura'
+    };
+    const elementVibes={
+      火:{palette:'warm oranges and crimsons, fierce flames, passionate energy, sunset atmosphere',symbol:'🔥'},
+      土:{palette:'earth tones and forest greens, stable mountains, grounding brown energy, ancient forest',symbol:'🌍'},
+      风:{palette:'light sky blues and whites, swirling wind currents, intellectual silver energy',symbol:'💨'},
+      水:{palette:'deep ocean blues and teals, flowing sacred water, emotional deep purple currents',symbol:'💧'}
+    };
+    const lifeLessons={1:'独立与自我表达',2:'合作与平衡',3:'创造力与自我展现',4:'稳定与建设',5:'自由与适应',6:'责任与关爱',7:'内省与智慧',8:'权威与控制',9:'奉献与终结'};
+    const zodiacSigns=[
+      {name:'白羊',element:'火',icon:'♈',start:[3,21],end:[4,19]},
+      {name:'金牛',element:'土',icon:'♉',start:[4,20],end:[5,20]},
+      {name:'双子',element:'风',icon:'♊',start:[5,21],end:[6,20]},
+      {name:'巨蟹',element:'水',icon:'♋',start:[6,21],end:[7,22]},
+      {name:'狮子',element:'火',icon:'♌',start:[7,23],end:[8,22]},
+      {name:'处女',element:'土',icon:'♍',start:[8,23],end:[9,22]},
+      {name:'天秤',element:'风',icon:'♎',start:[9,23],end:[10,22]},
+      {name:'天蝎',element:'水',icon:'♏',start:[10,23],end:[11,21]},
+      {name:'射手',element:'火',icon:'♐',start:[11,22],end:[12,21]},
+      {name:'摩羯',element:'土',icon:'♑',start:[12,22],end:[1,19]},
+      {name:'水瓶',element:'风',icon:'♒',start:[1,20],end:[2,18]},
+      {name:'双鱼',element:'水',icon:'♓',start:[2,19],end:[3,20]}
+    ];
+    const elements={火:{compatible:'火、风',challenging:'水、土',icon:'🔥'},土:{compatible:'土、水',challenging:'火、风',icon:'🌍'},风:{compatible:'风、火',challenging:'土、水',icon:'💨'},水:{compatible:'水、土',challenging:'火、风',icon:'💧'}};
+    let currentQ=0,answers=[],selectedTarot=null,birthday=null;
+    let currentTrait=null,currentZodiac=null,currentBirthNum=null,currentElem=null;
+    document.getElementById('birthday-input').addEventListener('change',function(){birthday=this.value;document.getElementById('birthday-next').disabled=false});
+    function startJourney(){goToScreen('screen-birthday')}
+    function restartJourney(){birthday=null;answers=[];selectedTarot=null;currentTrait=null;currentZodiac=null;currentBirthNum=null;currentElem=null;document.getElementById('birthday-input').value='';document.getElementById('birthday-next').disabled=true;document.getElementById('image-container').classList.add('hidden');document.getElementById('generate-section').classList.add('hidden');goToScreen('screen-welcome')}
+    function goToScreen(id){document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active')});document.getElementById(id).classList.add('active');if(id==='screen-questions'){currentQ=0;answers=[];showQuestion()}else if(id==='screen-tarot'){selectedTarot=null;document.getElementById('tarot-next').disabled=true;showTarotCards()}}
+    function showQuestion(){var q=questions[currentQ];document.getElementById('question-number').textContent='问题 '+(currentQ+1);document.getElementById('question-text').textContent=q.question;document.getElementById('progress-text').textContent='问题 '+(currentQ+1)+' / '+questions.length;document.getElementById('progress-fill').style.width=(currentQ/questions.length*100)+'%';var grid=document.getElementById('options-grid');grid.innerHTML='';q.options.forEach(function(opt){var btn=document.createElement('button');btn.className='option-btn w-full p-4 bg-cosmic-950/30 border border-cosmic-500/20 rounded-xl text-left text-cosmic-100 hover:border-cosmic-500/50';btn.textContent=opt.text;btn.onclick=function(){selectAnswer(opt.value)};grid.appendChild(btn)})}
+    function selectAnswer(value){answers[currentQ]=value;document.querySelectorAll('.option-btn').forEach(function(btn,i){btn.classList.toggle('selected',answers[currentQ]===questions[currentQ].options[i].value)});setTimeout(function(){if(currentQ<questions.length-1){currentQ++;showQuestion()}else{goToScreen('screen-tarot')}},400)}
+    function showTarotCards(){var grid=document.getElementById('tarot-grid');grid.innerHTML='';var shuffled=tarotCards.sort(function(){return Math.random()-0.5});shuffled.slice(0,3).forEach(function(card){var cardEl=document.createElement('div');cardEl.className='tarot-card w-28 h-44 md:w-36 md:h-56';cardEl.innerHTML='<div class="tarot-card-inner"><div class="tarot-card-front"><span class="text-4xl mb-2">✧</span><span class="text-xs text-cosmic-300/60">点击抽取</span></div><div class="tarot-card-back"><span class="text-5xl mb-3">'+card.symbol+'</span><span class="text-xs text-gold-400 text-center px-2">'+card.name+'</span></div></div>';cardEl.onclick=function(){selectTarot(cardEl,card)};grid.appendChild(cardEl)})}
+    function selectTarot(cardEl,card){if(selectedTarot)return;selectedTarot=card;cardEl.querySelector('.tarot-card-inner').classList.add('flipped');cardEl.classList.add('selected');document.querySelectorAll('.tarot-card').forEach(function(c){if(c!==cardEl){c.style.opacity='0.3';c.style.pointerEvents='none'}});document.getElementById('tarot-next').disabled=false}
+    function calcBirthNum(dateStr){if(!dateStr)return 1;var nums=dateStr.replace(/-/g,'').split('').map(Number);var sum=nums.reduce(function(a,b){return a+b},0);while(sum>9&&sum!==11&&sum!==22){sum=sum.toString().split('').map(Number).reduce(function(a,b){return a+b},0)}return sum}
+    function getZodiac(dateStr){if(!dateStr)return zodiacSigns[0];var d=new Date(dateStr);var m=d.getMonth()+1;var day=d.getDate();for(var i=0;i<zodiacSigns.length;i++){var s=zodiacSigns[i];if(m===12){if(day>=s.start[1])return s}else{if((m===s.start[0]&&day>=s.start[1])||(m===s.end[0]&&day<=s.end[1]))return s}}return zodiacSigns[0]}
+    function generateResult(){goToScreen('screen-result');var counts={};answers.forEach(function(v){counts[v]=(counts[v]||0)+1});var dominant=Object.entries(counts).sort(function(a,b){return b[1]-a[1]})[0][0];currentTrait=soulTraits[dominant];currentBirthNum=calcBirthNum(birthday);currentZodiac=getZodiac(birthday);currentElem=elements[currentZodiac.element];var elem=currentElem;var html='<div class="text-center mb-10 fade-in"><div class="text-cosmic-400 text-sm mb-2 tracking-widest">✧ 你的灵魂画像 ✧</div><div class="text-cosmic-200/60">'+currentZodiac.name+'座 · 生命数字 '+currentBirthNum+' · '+currentZodiac.element+'元素</div></div><div class="soul-orb mx-auto mb-10 fade-in stagger-1"><div class="relative z-10 w-full h-full flex items-center justify-center text-6xl">'+currentTrait.icon+'</div></div><div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 w-full"><div class="glass-card rounded-2xl p-5 text-center fade-in stagger-1"><div class="text-3xl mb-2">'+currentTrait.icon+'</div><div class="text-xs text-cosmic-400 mb-1">灵魂类型</div><div class="text-sm font-medium text-white">'+currentTrait.name+'</div></div><div class="glass-card rounded-2xl p-5 text-center fade-in stagger-2"><div class="text-3xl mb-2">🔢</div><div class="text-xs text-cosmic-400 mb-1">生命数字</div><div class="text-sm font-medium text-white">'+currentBirthNum+'</div></div><div class="glass-card rounded-2xl p-5 text-center fade-in stagger-3"><div class="text-3xl mb-2">'+currentZodiac.icon+'</div><div class="text-xs text-cosmic-400 mb-1">星座</div><div class="text-sm font-medium text-white">'+currentZodiac.name+'座</div></div><div class="glass-card rounded-2xl p-5 text-center fade-in stagger-4"><div class="text-3xl mb-2">'+elem.icon+'</div><div class="text-xs text-cosmic-400 mb-1">元素</div><div class="text-sm font-medium text-white">'+currentZodiac.element+'元素</div></div></div><div class="glass-card rounded-2xl p-6 mb-6 w-full fade-in"><div class="text-center mb-4"><span class="text-5xl">'+selectedTarot.symbol+'</span></div><div class="text-center mb-2"><span class="text-gold-400 font-medium">'+selectedTarot.name+'</span></div><div class="text-center text-cosmic-200/70 text-sm leading-relaxed">'+selectedTarot.meaning+'</div></div><div class="glass-card rounded-2xl p-6 w-full fade-in"><p class="text-cosmic-100 leading-relaxed mb-4 font-serif text-center">亲爱的灵魂，<br><span class="text-cosmic-300">'+currentTrait.name+'</span>的你，带着独特的使命来到这个世界。</p><p class="text-cosmic-200/60 text-sm text-center">生命数字 '+currentBirthNum+' 告诉你，真正的力量来自于<span class="text-cosmic-300">'+lifeLessons[currentBirthNum]+'</span>。</p></div>';document.getElementById('result-container').innerHTML=html;document.getElementById('generate-section').classList.remove('hidden')}
+    function generateSoulImage(){var btn=document.getElementById('generate-btn');var btnText=document.getElementById('generate-btn-text');btn.disabled=true;btnText.innerHTML='<span class="loading-spinner"></span> 生成中...';var prompt='mystical soul portrait, '+currentTrait.name+', '+currentTrait.desc+', '+soulVisual[dominant]+', '+tarotVisual[selectedTarot.name]+', '+elementVibes[currentZodiac.element].palette+', divine cosmic energy, ethereal atmosphere, intricate details, 4K, digital art, fantasy illustration';fetch('http://10.8.0.2:8081/generate-image'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt})}).then(function(r){return r.json()}).then(function(data){if(data.request_id){pollForResult(data.request_id,btn,btnText)}else{showError('请求失败',btn,btnText)}}).catch(function(e){showError('网络错误: '+e.message,btn,btnText)})}function pollForResult(request_id,btn,btnText,attempts){if(attempts===undefined)attempts=0;if(attempts>60){showError('生成超时，请重试',btn,btnText);return}setTimeout(function(){fetch('http://10.8.0.2:8081/result/'+request_id).then(function(r){return r.json()}).then(function(data){if(data.status==='success'&&data.image_url){document.getElementById('soul-image').src=data.image_url;document.getElementById('image-container').classList.remove('hidden');btn.disabled=false;btnText.innerHTML='🎨 生成你的灵魂画像'}else if(data.status==='error'){showError('生成失败: '+data.error,btn,btnText)}else{pollForResult(request_id,btn,btnText,attempts+1)}}).catch(function(e){pollForResult(request_id,btn,btnText,attempts+1)})},2000)}function showError(msg,btn,btnText){alert(msg);btn.disabled=false;btnText.innerHTML='🎨 生成你的灵魂画像'}
+
+  </script>
+</body>
+</html>
